@@ -1,0 +1,5 @@
+Model,Accuracy,Precision,Recall,F1-Score
+VADER (Phase 1),0.5208,0.5517,0.5214,0.4747
+TextBlob (Phase 1),0.486,0.4784,0.4866,0.4221
+Logistic Regression,0.7654,0.7677,0.7654,0.7661
+SVM,0.7688,0.7696,0.7688,0.7685
