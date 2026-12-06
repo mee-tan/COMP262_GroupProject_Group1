@@ -708,7 +708,7 @@ for name, (pipeline, param_grid) in models.items():
     print("Training accuracy:", round(train_accuracy, 4))
     print("Number of TF-IDF features:", len(best_model.named_steps['tfidf'].get_feature_names_out()))
 
-    # Testing results
+    # Part 13 – Testing results
     test_pred = best_model.predict(X_test)
     test_accuracy = accuracy_score(y_test, test_pred)
     precision, recall, f1, _ = precision_recall_fscore_support(
@@ -755,7 +755,7 @@ print(ml_comparison.drop(columns=['Best Parameters']).to_string(index=False))
 
 ml_comparison.to_csv("phase2_comparison.csv", index=False)
 
-# Compare with the Phase 1 lexicon models on the SAME test set
+# Part 14 – Compare with the Phase 1 lexicon models on the SAME test set
 test_texts = subset_df.loc[X_test.index]
 
 vader_test_pred = test_texts['vader_text'].apply(
