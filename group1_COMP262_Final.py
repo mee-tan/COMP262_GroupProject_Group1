@@ -31,6 +31,7 @@ https://textblob.readthedocs.io/en/dev/quickstart.html
 iii. SENTIWORDNET you can find more information here:
 http://nmis.isti.cnr.it/sebastiani/Publications/LREC10.pdf
 """
+
 # ============================
 #  IMPORTS
 # ============================
@@ -48,7 +49,7 @@ data = []
 with open(BASE_DIR / 'AMAZON_FASHION.json', "r") as file:
     for line in file:
         if line.strip():  # Skip empty lines
-            data.append(json.loads(line)) # append each JSON object to the data list
+            data.append(json.loads(line))
 
 print("Dataset loaded successfully.....")
 
@@ -60,18 +61,7 @@ print("DataFrame created successfully......")
 # =========================================================
 #  DATA EXPLORATION
 # =========================================================
-# Dataset data exploration: List the main finding of the dataset. Be thorough and creative.
-# For example, look at:
-# a. Counts, averages
-# b. Distribution of the number of reviews across products
-# c. Distribution of the number of reviews per product
-# d. Distribution of reviews per user
-# e. Review lengths and outliers
-# f. Analyze lengths
-# g. Check for duplicates 
-# ===================
 
-# Counts and averages 
 print ("="*50 ,"\n")
 print("DATA EXPLORATION")
 print ("="*50 ,"\n")
@@ -100,15 +90,17 @@ df['review_length'] = df['reviewText'].fillna('').astype(str).apply(len)
 print("\nReview lengths:", df['review_length'].describe())
 
 # Outliers using IQR Method
-# Interquartile Range (IQR): The difference between the 75th percentile (Q3) and the 25th percentile (Q1).
-Q1 = df['review_length'].quantile(0.25) # 25th percentile
-Q3 = df['review_length'].quantile(0.75) # 75th percentile
-IQR = Q3 - Q1 # Interquartile Range
+Q1 = df['review_length'].quantile(0.25)
+Q3 = df['review_length'].quantile(0.75)
+IQR = Q3 - Q1
 
 upper_bound = Q3 + 1.5 * IQR
 lower_bound = Q1 - 1.5 * IQR
 
-outliers = df[(df['review_length'] < (lower_bound)) | (df['review_length'] > (upper_bound))]
+outliers = df[
+    (df['review_length'] < lower_bound) |
+    (df['review_length'] > upper_bound)
+]
 print("\nNumber of outliers in review lengths:", len(outliers))
 
 # Analyze lengths
@@ -117,9 +109,6 @@ print("\nMinimum review length:", df['review_length'].min())
 print("\nMaximum review length:", df['review_length'].max())
 
 # Check for duplicates
-#duplicate_rows = df.duplicated()
-#print("Total duplicate rows:", duplicate_rows.sum())
-
 duplicates = df[
     df.duplicated(
         subset=['reviewerID', 'asin'],
@@ -132,21 +121,12 @@ print("\nTop 10 duplicate rows:", duplicates.head(10))
 # =========================================================
 #  TEXT BASIC PRE-PROCESSING
 # =========================================================
-# a. Label your data based on the value of “rating of the product” i.e. as follows:
-# i.  Ratings 4,5: Positive
-# ii. Rating 3:    Neutral
-# iii.Ratings 1,2: Negative
 
-# b. Chose the appropriate columns for your sentiment analyzer. (Give this some
-# thought) and mention in your report why you chose each column.
-
-# c. Check for outliers
-# ===================
 print ("="*50 ,"\n")
 print("TEXT BASIC PRE-PROCESSING")
 print ("="*50 ,"\n")
 
-# Step a : Labeling the data 
+# Step a : Labeling the data
 def assign_sentiment(rating):
     if rating in [4, 5]:
         return 'Positive'
@@ -157,31 +137,28 @@ def assign_sentiment(rating):
 
 df['sentiment'] = df['overall'].apply(assign_sentiment)
 
-print("\nTop 5 positive and negative ratings:","\n", 
-      df[['overall', 'sentiment']].head()) 
+print("\nTop 5 positive and negative ratings:","\n",
+      df[['overall', 'sentiment']].head())
 
-print("\nSentiment counts:","\n", 
+print("\nSentiment counts:","\n",
       df['sentiment'].value_counts())
 
-# check the data 
-print("\nTop 10 positive and negative ratings:","\n",df[['overall', 'sentiment']].head(10))
+print("\nTop 10 positive and negative ratings:","\n",
+      df[['overall', 'sentiment']].head(10))
 
-# Step b 
-# Feature Selection 
-# Input features
+# Step b
+# Feature Selection
 X = df[['reviewText', 'summary']]
+y = df['sentiment']
 
-y = df['sentiment'] # Target variable
-
-# Shape
 print("\nX shape:", X.shape)
 print("\ny shape:", y.shape)
 
-# Step C 
+# Step C
 # Outliers
 def check_outliers(df):
-    Q1 = df['review_length'].quantile(0.25) # 25th percentile
-    Q3 = df['review_length'].quantile(0.75) # 75th percentile
+    Q1 = df['review_length'].quantile(0.25)
+    Q3 = df['review_length'].quantile(0.75)
 
     IQR = Q3 - Q1
 
@@ -218,6 +195,7 @@ nltk.download('punkt', quiet=True)
 nltk.download('punkt_tab', quiet=True)
 nltk.download('stopwords', quiet=True)
 nltk.download('wordnet', quiet=True)
+
 nltk.download('omw-1.4', quiet=True)
 nltk.download('averaged_perceptron_tagger', quiet=True)
 nltk.download('averaged_perceptron_tagger_eng', quiet=True)
@@ -251,15 +229,13 @@ print(df[['vader_text', 'textblob_text']].head())
 # Tokenization, stop words and lemmatization (for TextBlob)
 # ---------------------------------------------------------
 
-# Stop words: we keep negation words because they change the sentiment
-# ("not good" is negative, "good" is positive)
+# We keep negation words because they change the sentiment
 negation_words = {'no', 'not', 'nor', 'never', "n't", 'very', 'too', 'but'}
 stop_words = set(stopwords.words('english')) - negation_words
 
 lemmatizer = WordNetLemmatizer()
 
 # Convert the POS tag from nltk to the WordNet format
-# so the lemmatizer knows if the word is a noun, verb, adjective or adverb
 def get_wordnet_pos(tag):
     if tag.startswith('J'):
         return wordnet.ADJ
@@ -279,10 +255,13 @@ def remove_stopwords(tokens):
     return [word for word in tokens
             if (word.isalpha() or word == "n't") and word not in stop_words]
 
-# Step 3: Lemmatize each word using its POS tag (WordNet)
+# Step 3: Lemmatize each word using its POS tag
 def lemmatize_tokens(tokens):
     tagged = nltk.pos_tag(tokens)
-    return [lemmatizer.lemmatize(word, get_wordnet_pos(tag)) for word, tag in tagged]
+    return [
+        lemmatizer.lemmatize(word, get_wordnet_pos(tag))
+        for word, tag in tagged
+    ]
 
 
 # =========================================================
@@ -301,13 +280,12 @@ print("Total sampled reviews:", len(sample_df))
 print("\nSentiment distribution in sample:")
 print(sample_df['sentiment'].value_counts())
 
-# Apply tokenization, stop word removal and lemmatization to the sample
-# (done on the 1000 reviews because POS tagging is slow on the full dataset)
+# Apply tokenization, stop word removal and lemmatization
 sample_df['tokens'] = sample_df['textblob_text'].apply(get_tokens)
 sample_df['tokens_no_stopwords'] = sample_df['tokens'].apply(remove_stopwords)
 sample_df['lemmas'] = sample_df['tokens_no_stopwords'].apply(lemmatize_tokens)
 
-# TextBlob gets the lemmatized text (lowercase, no stop words, base word forms)
+# TextBlob gets the lemmatized text
 sample_df['textblob_text'] = sample_df['lemmas'].apply(lambda x: ' '.join(x))
 
 print("\nTokens, stop words and lemmatization example:")
@@ -324,7 +302,7 @@ print("Average number of tokens after cleaning:",
 # ---------------------------------------------------------
 # TF-IDF
 # ---------------------------------------------------------
-# TF-IDF shows the most important words in each sentiment class
+
 tfidf = TfidfVectorizer(max_features=5000)
 tfidf_matrix = tfidf.fit_transform(sample_df['textblob_text'])
 words = tfidf.get_feature_names_out()
@@ -336,7 +314,9 @@ for label in ['Positive', 'Neutral', 'Negative']:
     if rows.sum() == 0:
         continue
     mean_scores = tfidf_matrix[rows].mean(axis=0).A1
-    top_words = pd.Series(mean_scores, index=words).sort_values(ascending=False).head(10)
+    top_words = pd.Series(
+        mean_scores, index=words
+    ).sort_values(ascending=False).head(10)
     print(f"\nTop 10 TF-IDF words - {label}:")
     print(top_words)
 
@@ -429,16 +409,18 @@ for model in ['VADER', 'TextBlob']:
 
     accuracy = accuracy_score(y_true, y_pred)
     precision, recall, f1, _ = precision_recall_fscore_support(
-        y_true, y_pred, labels=labels, average='macro', zero_division=0
+        y_true, y_pred, labels=labels,
+        average='macro', zero_division=0
     )
 
     print(f"\n{model} Evaluation Results")
     print("\nClassification Report:")
-    print(classification_report(y_true, y_pred, labels=labels, zero_division=0))
+    print(classification_report(
+        y_true, y_pred, labels=labels, zero_division=0
+    ))
 
     print("\nConfusion Matrix:")
-    print(pd.DataFrame(
-        confusion_matrix(y_true, y_pred, labels=labels),
+    print(pd.DataFrame(         confusion_matrix(y_true, y_pred, labels=labels),
         index=labels, columns=labels
     ))
 
@@ -483,6 +465,7 @@ iv. Gradient Boosting
 v. MLP
 12. Note the results of the training process in your report.
 """
+
 # ============================
 #  IMPORTS
 # ============================
@@ -503,18 +486,42 @@ print ("="*50 ,"\n")
 
 REVIEWS_PER_CLASS = 1000
 
-dataset_keys = set(zip(sample_df['reviewerID'], sample_df['asin'], sample_df['unixReviewTime']))
-remaining_df = df[[
-    (r, a, t) not in dataset_keys
-    for r, a, t in zip(df['reviewerID'], df['asin'], df['unixReviewTime'])
-]]
+dataset_keys = set(zip(
+    sample_df['reviewerID'],
+    sample_df['asin'],
+    sample_df['unixReviewTime']
+))
 
-subset_df = (
-    remaining_df
-    .groupby('sentiment', group_keys=False)
-    .apply(lambda g: g.sample(n=min(REVIEWS_PER_CLASS, len(g)), random_state=42))
-    .reset_index(drop=True)
+remaining_df = df[
+    [
+        (r, a, t) not in dataset_keys
+        for r, a, t in zip(
+            df['reviewerID'],
+            df['asin'],
+            df['unixReviewTime']
+        )
+    ]
+].copy()
+
+# Recreate sentiment labels explicitly for the Phase 2 data.
+# This prevents a missing 'sentiment' column during subset selection.
+remaining_df['sentiment'] = remaining_df['overall'].apply(assign_sentiment)
+
+
+# Select up to 1000 reviews from each sentiment class
+subset_df = pd.concat(
+    [
+        group.sample(
+            n=min(REVIEWS_PER_CLASS, len(group)),
+            random_state=42
+        )
+        for _, group in remaining_df.groupby('sentiment')
+    ],
+    ignore_index=True
 )
+
+# Ensure sentiment labels are present
+subset_df['sentiment'] = subset_df['overall'].apply(assign_sentiment)
 
 print("\nSTEP A: SUBSET SELECTION")
 print("Subset shape:", subset_df.shape)
@@ -522,9 +529,6 @@ print("Subset shape:", subset_df.shape)
 # =========================================================
 # PHASE 2 - DATA EXPLORATION ON THE SUBSET
 # =========================================================
-# b. Carry out data exploration on the subset and pre-processing and justify each
-# step of preprocessing.
-# ===================
 
 print("\nSTEP B: DATA EXPLORATION ON THE SUBSET")
 
@@ -549,24 +553,19 @@ print("\nDuplicate review texts:", subset_df.duplicated(subset=['text']).sum())
 print("Missing values in text:", (subset_df['text'].str.strip() == '').sum())
 
 # =========================================================
-# PHASE 2  PRE-PROCESSING
+# PHASE 2 PRE-PROCESSING
 # =========================================================
-# b. Carry out data exploration on the subset and pre-processing and justify each
-# step of preprocessing.
-# ===================
-# 1. Remove duplicate reviews: the same text twice would give the model
-#    the same example twice and could end up in both train and test.
-# 2. Lowercase: "Great" and "great" should be the same feature.
-# 3. Tokenization: split the text into words so each word can be a feature.
-# 4. Remove punctuation, numbers and stop words: words like "the", "is",
-#    "and" appear in every review and do not help to tell the classes
-#    apart. Negation words ("not", "no", "never") are KEPT because
-#    "not good" means the opposite of "good".
-# 5. Lemmatization with WordNet (using POS tags): "loved", "loves",
-#    "loving" all become "love", which reduces the number of features
-#    and groups words with the same meaning.
 
-subset_df = subset_df.drop_duplicates(subset=['text']).reset_index(drop=True)
+# 1. Remove duplicate reviews
+# 2. Lowercase
+# 3. Tokenization
+# 4. Remove punctuation, numbers and stop words, while keeping negations
+# 5. Lemmatization with WordNet and POS tags
+
+subset_df = subset_df.drop_duplicates(
+    subset=['text']
+).reset_index(drop=True)
+
 print("\nShape after removing duplicates:", subset_df.shape)
 
 subset_df['tokens'] = subset_df['text'].str.lower().apply(get_tokens)
@@ -575,7 +574,9 @@ subset_df['lemmas'] = subset_df['tokens_no_stopwords'].apply(lemmatize_tokens)
 subset_df['clean_text'] = subset_df['lemmas'].apply(lambda x: ' '.join(x))
 
 # Remove reviews that are empty after cleaning
-subset_df = subset_df[subset_df['clean_text'].str.strip() != ''].reset_index(drop=True)
+subset_df = subset_df[
+    subset_df['clean_text'].str.strip() != ''
+].reset_index(drop=True)
 
 print("\nPre-processing example:")
 print("Original text :", subset_df['text'][0])
@@ -592,66 +593,41 @@ print("Final subset size:", len(subset_df))
 # =========================================================
 # PHASE 2 - TEXT REPRESENTATION (TF-IDF)
 # =========================================================
-# c. Represent your text using one of the text represtations discussed in the course,
-# make sure to note in your report why you chose that representation.
-# ===================
-# We use TF-IDF (Term Frequency - Inverse Document Frequency):
-# - Bag of Words only counts words, so common words like "product"
-#   get high values even though they appear in every class.
-# - TF-IDF gives a higher weight to words that are frequent in a review
-#   but rare in the other reviews, so words like "return", "cheap",
-#   "perfect" stand out.
-# - We also use bigrams (2 words) so phrases like "not good" and
-#   "too small" are kept as one feature.
-# The TfidfVectorizer is placed inside a Pipeline so it is fitted ONLY on
-# the training data (no information from the test data leaks into training).
 
 X = subset_df['clean_text']
 y = subset_df['sentiment']
 
 tfidf_preview = TfidfVectorizer(ngram_range=(1, 2), min_df=2)
 tfidf_preview_matrix = tfidf_preview.fit_transform(X)
+
 print("\nSTEP C: TEXT REPRESENTATION")
 print("TF-IDF matrix shape (unigrams + bigrams):", tfidf_preview_matrix.shape)
 
 # =========================================================
 # PHASE 2 70% TRAIN / 30% TEST (STRATIFIED ON RATING)
 # =========================================================
-# d. Split the data into 70% for training and 30% for testing,—Use stratified splitting
-# based on the rating value field.
-# ===================
 
 X_train, X_test, y_train, y_test = train_test_split(
     X, y,
     test_size=0.30,
     random_state=42,
-    stratify=subset_df['overall']  # stratified on the rating value
+    stratify=subset_df['overall']
 )
 
 print("\nSTEP D: TRAIN / TEST SPLIT")
 print("Training set size:", len(X_train))
 print("Testing set size:", len(X_test))
-print("\nTraining ratings:\n", subset_df.loc[X_train.index, 'overall'].value_counts().sort_index())
-print("\nTesting ratings:\n", subset_df.loc[X_test.index, 'overall'].value_counts().sort_index())
+print("\nTraining ratings:\n",
+      subset_df.loc[X_train.index, 'overall'].value_counts().sort_index())
+print("\nTesting ratings:\n",
+      subset_df.loc[X_test.index, 'overall'].value_counts().sort_index())
 
 # =========================================================
 # PHASE 2 BUILD AND FINE TUNE TWO MODELS
 # =========================================================
-# e. Build two sentiment analysis models using 70% of the data. Choose two of the
-# following Machine Learning algorithms to build and fine tune your models:
-# i.   Logistic Regression
-# ii.  SVM
-# iii. Naïve Bayes
-# iv.  Gradient Boosting
-# v.   MLP
-# ===================
-# We chose Logistic Regression and SVM:
-# - Both work very well with high-dimensional, sparse data like TF-IDF.
-# - Logistic Regression is simple, fast and gives class probabilities.
-# - SVM (linear) finds the line with the largest margin between the
-#   classes, which usually gives very good results on text classification.
-# Fine tuning: GridSearchCV with 5-fold stratified cross validation on the
-# training data, using macro F1 so all three classes count equally.
+
+# We chose Logistic Regression and SVM.
+# Fine tuning: GridSearchCV with 5-fold stratified cross validation.
 
 cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
 
@@ -661,8 +637,7 @@ models = {
             ('tfidf', TfidfVectorizer()),
             ('model', LogisticRegression(max_iter=1000, random_state=42))
         ]),
-        {
-            'tfidf__ngram_range': [(1, 1), (1, 2)],
+        {            'tfidf__ngram_range': [(1, 1), (1, 2)],
             'tfidf__min_df': [1, 2],
             'model__C': [0.1, 1, 10],
             'model__class_weight': [None, 'balanced']
@@ -687,9 +662,9 @@ ml_results = []
 best_models = {}
 
 for name, (pipeline, param_grid) in models.items():
-    print ("\n" + "="*50)
+    print("\n" + "="*50)
     print(f"TRAINING: {name}")
-    print ("="*50)
+    print("="*50)
 
     grid = GridSearchCV(
         pipeline, param_grid,
@@ -706,18 +681,22 @@ for name, (pipeline, param_grid) in models.items():
     print("\nBest parameters:", grid.best_params_)
     print("Best cross-validation F1 (macro):", round(grid.best_score_, 4))
     print("Training accuracy:", round(train_accuracy, 4))
-    print("Number of TF-IDF features:", len(best_model.named_steps['tfidf'].get_feature_names_out()))
+    print("Number of TF-IDF features:",
+          len(best_model.named_steps['tfidf'].get_feature_names_out()))
 
     # Part 13 – Testing results
     test_pred = best_model.predict(X_test)
     test_accuracy = accuracy_score(y_test, test_pred)
     precision, recall, f1, _ = precision_recall_fscore_support(
-        y_test, test_pred, labels=labels, average='macro', zero_division=0
+        y_test, test_pred, labels=labels,
+        average='macro', zero_division=0
     )
 
     print("\nTest accuracy:", round(test_accuracy, 4))
     print("\nClassification Report (test set):")
-    print(classification_report(y_test, test_pred, labels=labels, zero_division=0))
+    print(classification_report(
+        y_test, test_pred, labels=labels, zero_division=0
+    ))
 
     print("\nConfusion Matrix (test set):")
     print(pd.DataFrame(
@@ -729,8 +708,11 @@ for name, (pipeline, param_grid) in models.items():
     feature_names = best_model.named_steps['tfidf'].get_feature_names_out()
     coefficients = best_model.named_steps['model'].coef_
     classes = best_model.named_steps['model'].classes_
+
     for i, label in enumerate(classes):
-        top_features = pd.Series(coefficients[i], index=feature_names).sort_values(ascending=False).head(10)
+        top_features = pd.Series(
+            coefficients[i], index=feature_names
+        ).sort_values(ascending=False).head(10)
         print(f"\nTop 10 words for {label}:", list(top_features.index))
 
     ml_results.append({
@@ -743,7 +725,7 @@ for name, (pipeline, param_grid) in models.items():
         'Recall': round(recall, 4),
         'F1-Score': round(f1, 4)
     })
-    
+
 # =========================================================
 # PHASE 2: MODEL COMPARISON
 # =========================================================
@@ -751,7 +733,9 @@ for name, (pipeline, param_grid) in models.items():
 ml_comparison = pd.DataFrame(ml_results)
 
 print("\nPHASE 2: MODEL COMPARISON")
-print(ml_comparison.drop(columns=['Best Parameters']).to_string(index=False))
+print(ml_comparison.drop(
+    columns=['Best Parameters']
+).to_string(index=False))
 
 ml_comparison.to_csv("phase2_comparison.csv", index=False)
 
@@ -775,13 +759,19 @@ textblob_test_pred = test_texts['clean_text'].apply(
 )
 
 all_results = []
-for name, pred in [('VADER (Phase 1)', vader_test_pred),
-                   ('TextBlob (Phase 1)', textblob_test_pred),
-                   ('Logistic Regression', best_models['Logistic Regression'].predict(X_test)),
-                   ('SVM', best_models['SVM'].predict(X_test))]:
+
+for name, pred in [
+    ('VADER (Phase 1)', vader_test_pred),
+    ('TextBlob (Phase 1)', textblob_test_pred),
+    ('Logistic Regression',
+     best_models['Logistic Regression'].predict(X_test)),
+    ('SVM', best_models['SVM'].predict(X_test))
+]:
     precision, recall, f1, _ = precision_recall_fscore_support(
-        y_test, pred, labels=labels, average='macro', zero_division=0
+        y_test, pred, labels=labels,
+        average='macro', zero_division=0
     )
+
     all_results.append({
         'Model': name,
         'Accuracy': round(accuracy_score(y_test, pred), 4),
@@ -798,3 +788,76 @@ print(final_comparison.to_string(index=False))
 final_comparison.to_csv("lexicon_vs_ml_comparison.csv", index=False)
 
 print("\nComparisons saved to phase2_comparison.csv and lexicon_vs_ml_comparison.csv")
+
+# =========================================================
+# PART 15: REVIEW-BASED RATING ENHANCEMENT
+# =========================================================
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from pathlib import Path
+
+# 1. Use the same held-out Phase 2 test reviews.
+part15_df = subset_df.loc[X_test.index].copy()
+
+# 2. Predict each review's overall opinion using the trained SVM.
+part15_df["predicted_opinion"] = best_models["SVM"].predict(X_test)
+
+# 3. Convert the predicted opinion to a virtual 1-5 star rating.
+# Negative -> 1, Neutral -> 3, Positive -> 5.
+opinion_to_rating = {
+    "Negative": 1.0,
+    "Neutral": 3.0,
+    "Positive": 5.0
+}
+part15_df["virtual_rating"] = part15_df["predicted_opinion"].map(
+    opinion_to_rating
+)
+
+# 4. Combine the observed rating and review-derived virtual rating.
+# Equal weighting (alpha = 0.5) is used as a transparent baseline.
+ALPHA = 0.5
+
+part15_df["enhanced_rating"] = (
+    ALPHA * part15_df["overall"].astype(float)
+    + (1 - ALPHA) * part15_df["virtual_rating"]
+).clip(1, 5)
+
+# 5. Evaluate the review-derived virtual rating against the original rating.
+# Do NOT evaluate enhanced_rating against overall: overall is an input
+# to the enhanced score, so that would be a circular evaluation.
+y_true = part15_df["overall"].astype(float)
+virtual = part15_df["virtual_rating"].astype(float)
+
+mae_virtual = mean_absolute_error(y_true, virtual)
+rmse_virtual = np.sqrt(mean_squared_error(y_true, virtual))
+
+# 6. Summarize the rating enrichment.
+summary = pd.DataFrame([{
+    "Test reviews": len(part15_df),
+    "Alpha (observed rating weight)": ALPHA,
+    "Mean original rating": y_true.mean(),
+    "Mean virtual rating from review": virtual.mean(),
+    "Mean enhanced rating": part15_df["enhanced_rating"].mean(),
+    "Virtual rating MAE vs original": mae_virtual,
+    "Virtual rating RMSE vs original": rmse_virtual,
+    "Reviews where enhanced score differs from original":
+        (part15_df["enhanced_rating"].round(6) != y_true.round(6)).sum()
+}])
+
+# 7. Save row-level results and summary separately.
+columns_to_save = [
+    "reviewerID", "asin", "overall", "predicted_opinion",
+    "virtual_rating", "enhanced_rating"
+]
+
+part15_df[columns_to_save].to_csv(
+    "part15_enhanced_ratings.csv", index=False
+)
+summary.to_csv("part15_rating_enhancement_summary.csv", index=False)
+
+print("\nPART 15: REVIEW-BASED RATING ENHANCEMENT")
+print(summary.to_string(index=False))
+print("\nSaved: part15_enhanced_ratings.csv")
+print("Saved: part15_rating_enhancement_summary.csv")
