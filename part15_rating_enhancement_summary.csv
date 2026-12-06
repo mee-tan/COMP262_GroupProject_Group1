@@ -1,0 +1,2 @@
+Test reviews,Alpha (observed rating weight),Mean original rating,Mean virtual rating from review,Mean enhanced rating,Virtual rating MAE vs original,Virtual rating RMSE vs original,Reviews where enhanced score differs from original
+891,0.5,3.049382716049383,2.9057239057239057,2.9775533108866443,0.5925925925925926,1.0886621079036347,328
