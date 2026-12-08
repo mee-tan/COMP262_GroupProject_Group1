@@ -1,0 +1,43 @@
+COMP262 PHASE 2 - STEPS 16 AND 17
+Local Hugging Face model: Qwen/Qwen2.5-1.5B-Instruct
+Step 16: LLM-based extractive summarization. Whole source sentences are combined into exactly 50 words;
+Qwen selects the most informative candidate using constrained single-token choice.
+Step 17: Qwen generates a reply within grounded customer-service sentence alternatives.
+Decoding: greedy (do_sample=False), one beam; no model fine-tuning or external inference API.
+10/10 source reviews exceed 100 words and 10/10 summaries contain exactly 50 words.
+Source wording is preserved apart from whitespace and missing final punctuation.
+Review content coverage and coherence should still be checked; extractive summaries may omit details.
+
+STEP 16 - FIRST TWO ORIGINAL REVIEWS AND SUMMARIES
+S01: 169 original words -> 50 summary words
+Original review:
+The dress is absolutely stunning in person, and looks exactly as it is pictured!
+
+However, practical elements does bring the rating down. The seller says that they will customize the dress, but when we finally received it, not only was it very obvious that the dress was not customized to the measurements we sent, but it was 2 sizes too large. We had to spend over $100 to have the dress altered. The lacing for the corseted bodice was also very flimsy, and required replacement.
+
+Another thing of note, the corset lacing in the back of the bodice is not ornamental, it is functional. There are no hooks or zippers in the back to tighten the bodice (we had to ask the seamstress to add some), the only way to do that is by tightening the lacing in the back.
+
+Once the dress was altered and  the ribbon replaced, the dress was a showstopper. I just don't care for a seller to promote a service that isn't actually offered.
+LLM-selected summary:
+The dress is absolutely stunning in person, and looks exactly as it is pictured! However, practical elements does bring the rating down. The lacing for the corseted bodice was also very flimsy, and required replacement. I just don't care for a seller to promote a service that isn't actually offered.
+
+S02: 128 original words -> 50 summary words
+Original review:
+I bought this item because it had a lot of great reviews. However, I did not even wear this item because it made me look like a tacky super hero...
+
+Top: Its all around awkward. I am a 32A so yes I am more on the petite side, but the straps were long and it felt weird. I know I'm not busty but it def makes me look a lot flatter than I really am. So this would probably work better for people with bigger busts.
+
+Bottom: 24-25 waist. It fit fine but the whole middle section is a lot longer in person. So the bottom piece looks like a huge underpants shaneeze. Its just not flattering.
+
+I say do not get if you want to look cute
+LLM-selected summary:
+However, I did not even wear this item because it made me look like a tacky super hero... Bottom: 24-25 waist. It fit fine but the whole middle section is a lot longer in person. Its just not flattering. I say do not get if you want to look cute.
+
+STEP 17 - CUSTOMER QUESTION AND GENERATED REPLY
+Original question:
+Hi! Could you please show a picture of the real dress? Im really interested in buying it but if it doesnt fit well I will look for another one. Thank you!!
+Generated service reply:
+I understand you would like to see the actual dress and check its fit before ordering. You can ask the seller for photos of the actual item before making a decision. Please check the size chart and compare it with your measurements to help assess the fit.
+
+Grounded wording: PASS (response grammar membership).
+Model card: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct
